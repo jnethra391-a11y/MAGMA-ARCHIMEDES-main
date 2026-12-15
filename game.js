@@ -1903,6 +1903,8 @@
       this.canvas = canvas;
       this.logicalWidth = logicalWidth;
       this.logicalHeight = logicalHeight;
+      this.viewportMode = 'menu';
+      this._attached = false;
       this.keys = new Set();
       this.justPressedKeys = new Set();
       this.pointer = {
@@ -1925,7 +1927,13 @@
       this._onBlur = this._handleWindowBlur.bind(this);
     }
 
+    setViewportMode(mode) {
+      this.viewportMode = mode === 'playing' ? 'playing' : 'menu';
+    }
+
     attach() {
+      if (this._attached) return;
+      this._attached = true;
       window.addEventListener('keydown', this._onKeyDown);
       window.addEventListener('keyup', this._onKeyUp);
       window.addEventListener('blur', this._onBlur);
@@ -1938,6 +1946,8 @@
     }
 
     detach() {
+      if (!this._attached) return;
+      this._attached = false;
       window.removeEventListener('keydown', this._onKeyDown);
       window.removeEventListener('keyup', this._onKeyUp);
       window.removeEventListener('blur', this._onBlur);
@@ -1986,10 +1996,16 @@
     _updatePointerPosition(event) {
       const rect = this.canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const normX = (event.clientX - rect.left) / rect.width;
-      const normY = (event.clientY - rect.top) / rect.height;
-      this.pointer.x = Math.max(0, Math.min(this.logicalWidth, normX * this.logicalWidth));
-      this.pointer.y = Math.max(0, Math.min(this.logicalHeight, normY * this.logicalHeight));
+      const scale = this.viewportMode === 'menu'
+        ? Math.max(rect.width / this.logicalWidth, rect.height / this.logicalHeight)
+        : Math.min(rect.width / this.logicalWidth, rect.height / this.logicalHeight);
+      if (scale <= 0) return;
+      const offsetX = (rect.width - this.logicalWidth * scale) * 0.5;
+      const offsetY = (rect.height - this.logicalHeight * scale) * 0.5;
+      const localX = (event.clientX - rect.left - offsetX) / scale;
+      const localY = (event.clientY - rect.top - offsetY) / scale;
+      this.pointer.x = Math.max(0, Math.min(this.logicalWidth, localX));
+      this.pointer.y = Math.max(0, Math.min(this.logicalHeight, localY));
     }
 
     _handlePointerMove(event) {
@@ -2346,16 +2362,6 @@
         }
       }
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -2427,16 +2433,6 @@
       ctx.stroke();
       ctx.restore();
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -2733,16 +2729,6 @@
       }
 
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -2941,16 +2927,6 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -3713,16 +3689,6 @@
       }
 
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -4754,16 +4720,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(label, promptX, promptY + 0.5);
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -6182,16 +6138,6 @@
         ctx.fill();
       }
       ctx.restore();
-
-      if (this.scorchFlashTimer > 0.05) {
-        ctx.save();
-        ctx.globalAlpha = this.scorchFlashTimer;
-        ctx.fillStyle = '#ffb74d';
-        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCORCHED!', this.x, this.y - 64 - (1 - this.scorchFlashTimer) * 14);
-        ctx.restore();
-      }
     }
   }
 
@@ -6232,8 +6178,19 @@
       this.ui = {};
       this.menuScreens = {};
       this._boundLoop = this._gameLoop.bind(this);
-      this._boundResize = this._handleResize.bind(this);
+      this._boundResize = this._onWindowResize.bind(this);
+      this._boundResizeObserver = this._onResizeObserver.bind(this);
+      this._boundKeyDown = this._handleWindowKeyDown.bind(this);
       this._resizeObserver = null;
+      this._resizeRafId = null;
+      this._lastCssWidth = 0;
+      this._lastCssHeight = 0;
+      this._lastDpr = 0;
+      this._lastCanvasWidth = 0;
+      this._lastCanvasHeight = 0;
+      this._eventsBound = false;
+      this._lastCisternLanesKey = null;
+      this._lastPumpLanesKey = null;
       this._screenTransitionTimer = null;
       this._completionModalTimer = null;
       this._lastTutorialStepRendered = -1;
@@ -6249,6 +6206,7 @@
     }
 
     init() {
+      if (this.isInitialized) return;
       try {
         this._cacheUIElements();
         if (this.ui.loadingBar) this.ui.loadingBar.style.width = '40%';
@@ -6289,16 +6247,12 @@
         this._bindUIEvents();
         this._applySettingsToUIAndEngine();
 
-        this._handleResize();
-        window.addEventListener('resize', this._boundResize);
-        if (typeof ResizeObserver === 'function' && this.container) {
-          this._resizeObserver = new ResizeObserver(this._boundResize);
-          this._resizeObserver.observe(this.container);
-        }
+        this._setupResizeHandling();
 
         this.selectLevel(this.storage.getHighestUnlockedLevel());
         this.enterMenu('main-menu', false);
         this.isInitialized = true;
+        this._scheduleResize();
 
         if (this.ui.loadingBar) this.ui.loadingBar.style.width = '100%';
         if (this.ui.loadingStatus) this.ui.loadingStatus.textContent = 'Chambers Ready!';
@@ -6316,6 +6270,10 @@
 
     start() {
       if (!this.isInitialized || this.hasFatalError || this.isRunning) return;
+      if (this.rafId !== null) {
+        window.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
       this.isRunning = true;
       this.lastTimestamp = performance.now();
       this.rafId = window.requestAnimationFrame(this._boundLoop);
@@ -6333,6 +6291,7 @@
       if (this.hasFatalError) return;
       if (playSound) this.sfx.playClick();
       this.mode = 'menu';
+      if (this.input) this.input.setViewportMode('menu');
       this._triggerSceneTransition();
       this.setPaused(false);
       this._hideCompletionModal();
@@ -6344,7 +6303,7 @@
       this._setStatus('Menu', 'status-ready');
       this._refreshProgressDisplays();
       this.showMenuScreen(screenName, false);
-      this._handleResize();
+      this._scheduleResize();
     }
 
     showMenuScreen(screenName, playSound = true) {
@@ -6399,6 +6358,7 @@
       this.sfx.playClick();
       this.selectLevel(levelNumber);
       this.mode = 'playing';
+      if (this.input) this.input.setViewportMode('playing');
       this._triggerSceneTransition();
       this.isPaused = false;
       this.elapsedTime = 0;
@@ -6418,7 +6378,7 @@
       this._setStatus('Active', 'status-ready');
       this._updateLevelUI();
       this._updatePumpAndWaterHud();
-      this._handleResize();
+      this._scheduleResize();
       return true;
     }
 
@@ -6591,6 +6551,10 @@
         return false;
       }
       this.currentLevelIndex = index;
+      this.elapsedTime = 0;
+      this.lastTimestamp = performance.now();
+      this._lastCisternLanesKey = null;
+      this._lastPumpLanesKey = null;
       this._hideCompletionModal();
       this._hideFailedModal();
       this._lastTutorialStepRendered = -1;
@@ -6600,6 +6564,9 @@
         (completedId) => this._handleChamberWaterComplete(completedId),
         (failedId, reason) => this._handleChamberTimeExpired(failedId, reason)
       );
+      if (this.mode === 'playing') {
+        this._setStatus(this.isPaused ? 'Paused' : 'Active', this.isPaused ? 'status-paused' : 'status-ready');
+      }
       this._updateLevelUI();
       this._updatePumpAndWaterHud();
       this._triggerSceneTransition();
@@ -6624,6 +6591,9 @@
       if (this.hasFatalError) return;
       this.sfx.playClick();
       this.elapsedTime = 0;
+      this.lastTimestamp = performance.now();
+      this._lastCisternLanesKey = null;
+      this._lastPumpLanesKey = null;
       this._hideCompletionModal();
       this._hideFailedModal();
       this._lastTutorialStepRendered = -1;
@@ -6643,9 +6613,13 @@
         (completedId) => this._handleChamberWaterComplete(completedId),
         (failedId, reason) => this._handleChamberTimeExpired(failedId, reason)
       );
+      if (this.isPaused) {
+        this.setPaused(false);
+      } else if (this.mode === 'playing') {
+        this._setStatus('Active', 'status-ready');
+      }
       this._updatePumpAndWaterHud();
       this._triggerSceneTransition();
-      if (this.isPaused) this.setPaused(false);
     }
 
     setPaused(paused) {
@@ -6716,8 +6690,23 @@
           this.environment.render(ctx, this.elapsedTime, this.levels[0], { showGrid: false });
         }
       } else {
-        const scaleX = this.canvas.width / logicalWidth;
-        const scaleY = this.canvas.height / logicalHeight;
+        const scale = Math.min(
+          this.canvas.width / logicalWidth,
+          this.canvas.height / logicalHeight
+        );
+        const viewW = logicalWidth * scale;
+        const viewH = logicalHeight * scale;
+        const offsetX = (this.canvas.width - viewW) * 0.5;
+        const offsetY = (this.canvas.height - viewH) * 0.5;
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = GAME_CONFIG.palette.skyTop;
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        ctx.beginPath();
+        ctx.rect(offsetX, offsetY, viewW, viewH);
+        ctx.clip();
+
         let shakeX = 0;
         let shakeY = 0;
         if (
@@ -6730,7 +6719,7 @@
           shakeX = (Math.random() - 0.5) * 2 * mag;
           shakeY = (Math.random() - 0.5) * 2 * mag;
         }
-        ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * scaleX, shakeY * scaleY);
+        ctx.setTransform(scale, 0, 0, scale, offsetX + shakeX * scale, offsetY + shakeY * scale);
 
         if (this.environment) {
           this.environment.render(ctx, this.elapsedTime, levelData, { showGrid: true });
@@ -6754,20 +6743,32 @@
 
     destroy() {
       this.stop();
-      window.removeEventListener('resize', this._boundResize);
-      if (this._resizeObserver) {
-        this._resizeObserver.disconnect();
-        this._resizeObserver = null;
+      this._teardownResizeHandling();
+      if (this._eventsBound) {
+        window.removeEventListener('keydown', this._boundKeyDown);
+        this._eventsBound = false;
+      }
+      if (this._screenTransitionTimer !== null) {
+        clearTimeout(this._screenTransitionTimer);
+        this._screenTransitionTimer = null;
+      }
+      if (this._completionModalTimer !== null) {
+        clearTimeout(this._completionModalTimer);
+        this._completionModalTimer = null;
       }
       if (this.input) this.input.detach();
+      if (this.sfx) this.sfx.stopAmbient();
+      this.isInitialized = false;
     }
 
     handleError(error, context = 'Runtime') {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`[Magma Archimedes :: ${context}]`, error);
+      const errObj = error instanceof Error ? error : new Error(String(error));
+      const message = errObj.message || String(error);
+      console.error(`[Magma Archimedes :: ${context}] ${message}`, errObj.stack || errObj);
 
       this.hasFatalError = true;
       this.stop();
+      this._teardownResizeHandling();
       this._setStatus('Error', 'status-error');
 
       const errorMessageEl = this.ui.errorMessage || document.getElementById('error-message');
@@ -6778,6 +6779,7 @@
     }
 
     _gameLoop(timestamp) {
+      this.rafId = null;
       if (!this.isRunning || this.hasFatalError) return;
       try {
         const rawDt = (timestamp - this.lastTimestamp) / 1000;
@@ -6788,7 +6790,9 @@
         this.update(deltaTime);
         this.render();
 
-        this.rafId = window.requestAnimationFrame(this._boundLoop);
+        if (this.isRunning && !this.hasFatalError) {
+          this.rafId = window.requestAnimationFrame(this._boundLoop);
+        }
       } catch (error) {
         this.handleError(error, 'Game Loop');
       }
@@ -7134,18 +7138,105 @@
       }
     }
 
+    _setupResizeHandling() {
+      this._teardownResizeHandling();
+      this._applyCanvasSize();
+      window.addEventListener('resize', this._boundResize);
+      if (typeof ResizeObserver === 'function' && this.container) {
+        this._resizeObserver = new ResizeObserver(this._boundResizeObserver);
+        this._resizeObserver.observe(this.container);
+      }
+    }
+
+    _teardownResizeHandling() {
+      window.removeEventListener('resize', this._boundResize);
+      if (this._resizeObserver) {
+        this._resizeObserver.disconnect();
+        this._resizeObserver = null;
+      }
+      if (this._resizeRafId !== null) {
+        window.cancelAnimationFrame(this._resizeRafId);
+        this._resizeRafId = null;
+      }
+    }
+
+    _onWindowResize() {
+      this._scheduleResize();
+    }
+
+    _onResizeObserver(entries) {
+      if (!entries || entries.length === 0 || this.hasFatalError) return;
+      const entry = entries[entries.length - 1];
+      let width = 0;
+      let height = 0;
+      if (entry.contentBoxSize && entry.contentBoxSize.length > 0) {
+        width = entry.contentBoxSize[0].inlineSize;
+        height = entry.contentBoxSize[0].blockSize;
+      } else if (entry.contentRect) {
+        width = entry.contentRect.width;
+        height = entry.contentRect.height;
+      }
+      if (width <= 0 || height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, this.config.maxDevicePixelRatio);
+      const roundedW = Math.round(width);
+      const roundedH = Math.round(height);
+      if (
+        roundedW === this._lastCssWidth &&
+        roundedH === this._lastCssHeight &&
+        dpr === this._lastDpr
+      ) {
+        return;
+      }
+      this._scheduleResize();
+    }
+
+    _scheduleResize() {
+      if (this.hasFatalError || !this.canvas || !this.container) return;
+      if (this._resizeRafId !== null) return;
+      this._resizeRafId = window.requestAnimationFrame(() => {
+        this._resizeRafId = null;
+        this._applyCanvasSize();
+      });
+    }
+
     _handleResize() {
-      if (!this.canvas || !this.container) return;
+      this._scheduleResize();
+    }
+
+    _applyCanvasSize() {
+      if (!this.canvas || !this.container || this.hasFatalError) return;
       try {
         const rect = this.container.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+        const cssWidth = Math.round(rect.width);
+        const cssHeight = Math.round(rect.height);
+        if (cssWidth <= 0 || cssHeight <= 0) return;
+
         const dpr = Math.min(window.devicePixelRatio || 1, this.config.maxDevicePixelRatio);
-        const targetWidth = Math.round(rect.width * dpr);
-        const targetHeight = Math.round(rect.height * dpr);
+        const targetWidth = Math.max(1, Math.round(rect.width * dpr));
+        const targetHeight = Math.max(1, Math.round(rect.height * dpr));
+
+        if (
+          cssWidth === this._lastCssWidth &&
+          cssHeight === this._lastCssHeight &&
+          dpr === this._lastDpr &&
+          this.canvas.width === targetWidth &&
+          this.canvas.height === targetHeight
+        ) {
+          return;
+        }
+
+        this._lastCssWidth = cssWidth;
+        this._lastCssHeight = cssHeight;
+        this._lastDpr = dpr;
 
         if (this.canvas.width !== targetWidth || this.canvas.height !== targetHeight) {
           this.canvas.width = targetWidth;
           this.canvas.height = targetHeight;
+          this._lastCanvasWidth = targetWidth;
+          this._lastCanvasHeight = targetHeight;
         }
       } catch (error) {
         this.handleError(error, 'Canvas Resize');
@@ -7450,6 +7541,8 @@
     }
 
     _bindUIEvents() {
+      if (this._eventsBound) return;
+      this._eventsBound = true;
       if (this.ui.btnPlayGame) this.ui.btnPlayGame.addEventListener('click', () => this.playFromMenu());
       if (this.ui.btnLevelSelect) this.ui.btnLevelSelect.addEventListener('click', () => this.showMenuScreen('level-select'));
       if (this.ui.btnHowToPlay) this.ui.btnHowToPlay.addEventListener('click', () => this.showMenuScreen('how-to-play'));
@@ -7540,33 +7633,35 @@
       }
       if (this.ui.btnReload) this.ui.btnReload.addEventListener('click', () => window.location.reload());
 
-      window.addEventListener('keydown', (event) => {
-        const hasEndModal =
-          (this.ui.levelCompleteOverlay && !this.ui.levelCompleteOverlay.classList.contains('hidden')) ||
-          (this.ui.levelFailedOverlay && !this.ui.levelFailedOverlay.classList.contains('hidden'));
+      window.addEventListener('keydown', this._boundKeyDown);
+    }
 
-        if (event.code === 'Escape') {
-          if (this.mode === 'menu' && this.activeMenuScreen !== 'main-menu') {
-            this.showMenuScreen('main-menu');
-          } else if (this.mode === 'playing' && !hasEndModal) {
-            this.setPaused();
-          }
-          return;
-        }
+    _handleWindowKeyDown(event) {
+      const hasEndModal =
+        (this.ui.levelCompleteOverlay && !this.ui.levelCompleteOverlay.classList.contains('hidden')) ||
+        (this.ui.levelFailedOverlay && !this.ui.levelFailedOverlay.classList.contains('hidden'));
 
-        if (this.mode !== 'playing') return;
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(event.code)) {
-          event.preventDefault();
-        }
-        if (event.code === 'Space' && !hasEndModal && (event.target === document.body || event.target === this.canvas)) {
-          event.preventDefault();
+      if (event.code === 'Escape') {
+        if (this.mode === 'menu' && this.activeMenuScreen !== 'main-menu') {
+          this.showMenuScreen('main-menu');
+        } else if (this.mode === 'playing' && !hasEndModal) {
           this.setPaused();
-        } else if (event.code === 'KeyP' && !hasEndModal) {
-          this.setPaused();
-        } else if (event.code === 'KeyR') {
-          this.reset();
         }
-      });
+        return;
+      }
+
+      if (this.mode !== 'playing') return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(event.code)) {
+        event.preventDefault();
+      }
+      if (event.code === 'Space' && !hasEndModal && (event.target === document.body || event.target === this.canvas)) {
+        event.preventDefault();
+        this.setPaused();
+      } else if (event.code === 'KeyP' && !hasEndModal) {
+        this.setPaused();
+      } else if (event.code === 'KeyR') {
+        this.reset();
+      }
     }
 
     _setStatus(label, statusClass) {
@@ -7598,18 +7693,33 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (global.magmaGame) return;
     const game = new Game('game-canvas');
     global.magmaGame = game;
 
+    const isResizeObserverNotification = (event) => {
+      if (!event || event.error) return false;
+      const msg = typeof event.message === 'string' ? event.message : '';
+      return /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/i.test(msg);
+    };
+
     window.addEventListener('error', (event) => {
+      if (isResizeObserverNotification(event)) {
+        console.warn('[Magma Archimedes :: ResizeObserver]', event.message);
+        return;
+      }
       if (!game.hasFatalError) {
-        game.handleError(event.error || event.message, 'Uncaught Exception');
+        const err = event.error || new Error(event.message || 'Unknown uncaught error');
+        game.handleError(err, 'Uncaught Exception');
       }
     });
 
     window.addEventListener('unhandledrejection', (event) => {
       if (!game.hasFatalError) {
-        game.handleError(event.reason || 'Unhandled Promise rejection', 'Async Error');
+        const reason = event.reason instanceof Error
+          ? event.reason
+          : new Error(String(event.reason || 'Unhandled Promise rejection'));
+        game.handleError(reason, 'Async Error');
       }
     });
 
