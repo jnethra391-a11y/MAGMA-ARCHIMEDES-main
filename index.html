@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Magma Archimedes — A 2D HTML5 Canvas volcanic physics & buoyancy puzzle game." />
+  <title>Magma Archimedes</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/volcano-emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="game.js" defer></script>
+</head>
+<body class="mode-menu">
+  <div class="app-shell">
+    <header class="top-bar" aria-label="Game Controls and Status">
+      <div class="top-bar-primary">
+        <div class="brand">
+          <img
+            src="assets/images/volcano-emblem.svg"
+            alt=""
+            class="brand-emblem"
+            width="32"
+            height="32"
+          />
+          <div class="brand-text">
+            <span class="brand-title">Magma Archimedes</span>
+            <span id="hud-level-name" class="subtitle">The First Rotation</span>
+          </div>
+        </div>
+
+        <div class="hud-primary-pills">
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Level</span>
+            <span id="hud-level" class="telemetry-value">1 / 8</span>
+          </div>
+
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Time</span>
+            <span id="hud-timer" class="telemetry-value">00:00</span>
+          </div>
+
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Objective</span>
+            <span id="hud-objective" class="telemetry-value status-ready">In Progress</span>
+          </div>
+
+          <div class="telemetry-pill">
+            <span class="telemetry-label">Status</span>
+            <span id="hud-status" class="telemetry-value status-ready">Menu</span>
+          </div>
+
+          <div id="fps-pill" class="telemetry-pill telemetry-fps">
+            <span class="telemetry-label">FPS</span>
+            <span id="hud-fps" class="telemetry-value">--</span>
+          </div>
+
+          <div class="action-buttons">
+            <button id="btn-menu" type="button" class="btn btn-secondary">
+              Menu
+            </button>
+            <button id="btn-pause" type="button" class="btn btn-secondary" aria-pressed="false">
+              Pause
+            </button>
+            <button id="btn-reset" type="button" class="btn btn-primary">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-telemetry-grid" aria-label="Live Simulation Telemetry and Resources">
+        <!-- Water Delivery Progress Bar + Per-Cistern Breakdown -->
+        <div id="hud-water-card" class="hud-meter-card" aria-live="polite">
+          <div class="meter-header">
+            <span class="telemetry-label">Water</span>
+            <span class="telemetry-value dir-aligned">
+              <span id="hud-water-delivered">0</span> / <span id="hud-water-target">100</span> L
+            </span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-water-bar" class="meter-fill meter-water" style="width: 0%;"></div>
+          </div>
+          <div id="hud-cistern-lanes" class="cistern-lanes"></div>
+        </div>
+
+        <!-- Thermal Pressure Gauge Bar -->
+        <div id="hud-pressure-card" class="hud-meter-card" aria-live="polite">
+          <div class="meter-header">
+            <span class="telemetry-label">Pressure</span>
+            <span id="hud-pressure" class="telemetry-value">85%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-pressure-bar" class="meter-fill meter-pressure" style="width: 85%;"></div>
+          </div>
+        </div>
+
+        <!-- Battery / Energy Resource Bar -->
+        <div id="hud-energy-card" class="hud-meter-card" aria-live="polite">
+          <div class="meter-header">
+            <span class="telemetry-label">Energy</span>
+            <span id="hud-energy" class="telemetry-value">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-energy-bar" class="meter-fill meter-energy" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Volcanic Fog Intensity Meter -->
+        <div id="hud-fog-card" class="hud-meter-card" aria-live="polite">
+          <div class="meter-header">
+            <span class="telemetry-label">Fog Intensity</span>
+            <span id="hud-fog" class="telemetry-value status-ready">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-fog-bar" class="meter-fill meter-fog" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Pump Speed, Direction & Alignment -->
+        <div class="hud-compact-group">
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Pump</span>
+            <span id="hud-pump-name" class="telemetry-value">--</span>
+          </div>
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Speed</span>
+            <span id="hud-pump-rpm" class="telemetry-value">0 RPM</span>
+            <span id="hud-pump-dir" class="telemetry-value dir-idle">IDLE</span>
+          </div>
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Align</span>
+            <span id="hud-align" class="telemetry-value dir-low">Adjust</span>
+          </div>
+          <div class="telemetry-pill" aria-live="polite">
+            <span class="telemetry-label">Vents</span>
+            <span id="hud-vents" class="telemetry-value status-ready">Safe</span>
+          </div>
+        </div>
+
+        <div id="hud-pump-lanes" class="pump-lanes" aria-label="Individual Pump Statuses" aria-live="polite"></div>
+      </div>
+    </header>
+
+    <main class="stage-area">
+      <section
+        id="game-container"
+        class="canvas-frame"
+        aria-label="Magma Archimedes Game Viewport"
+      >
+        <canvas id="game-canvas" width="1280" height="720">
+          Your browser does not support the HTML5 Canvas element required to play Magma Archimedes.
+        </canvas>
+
+        <!-- Release Loading Screen Overlay -->
+        <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite" aria-label="Loading Magma Archimedes">
+          <div class="loading-card">
+            <img
+              src="assets/images/volcano-emblem.svg"
+              alt=""
+              class="loading-emblem"
+              width="62"
+              height="62"
+            />
+            <span class="hero-kicker">Initializing Volcanic Chambers</span>
+            <h2 class="loading-title">MAGMA ARCHIMEDES</h2>
+            <div class="loading-track">
+              <div id="loading-bar" class="loading-fill" style="width: 15%;"></div>
+            </div>
+            <p id="loading-status" class="loading-status">Calibrating Archimedes screw geometry...</p>
+          </div>
+        </div>
+
+        <!-- Menu System Overlay (Rendered above animated canvas backdrop) -->
+        <div id="menu-overlay" class="menu-overlay" aria-label="Main Menu and Screens">
+          <!-- Screen 1: Main Menu -->
+          <section id="screen-main-menu" class="menu-screen is-active" aria-labelledby="main-title">
+            <div class="menu-card main-menu-card">
+              <div class="hero-badge">
+                <img
+                  src="assets/images/volcano-emblem.svg"
+                  alt=""
+                  class="hero-emblem"
+                  width="54"
+                  height="54"
+                />
+                <span class="hero-kicker">Eight Volcanic Chambers</span>
+              </div>
+
+              <h1 id="main-title" class="game-title">MAGMA ARCHIMEDES</h1>
+              <p class="game-tagline">
+                Master molten buoyancy, displace liquid stone, and balance the deep mantle locks.
+              </p>
+
+              <div class="menu-actions" role="navigation" aria-label="Main Menu Options">
+                <button id="btn-play-game" type="button" class="btn btn-primary btn-menu-lg">
+                  <span class="btn-icon" aria-hidden="true">&#9654;</span>
+                  <span>Play Game</span>
+                </button>
+                <button id="btn-level-select" type="button" class="btn btn-secondary btn-menu-lg">
+                  <span class="btn-icon" aria-hidden="true">&#9638;</span>
+                  <span>Level Selection</span>
+                </button>
+                <div class="menu-actions-row">
+                  <button id="btn-how-to-play" type="button" class="btn btn-secondary">
+                    How to Play
+                  </button>
+                  <button id="btn-settings" type="button" class="btn btn-secondary">
+                    Settings
+                  </button>
+                  <button id="btn-credits" type="button" class="btn btn-secondary">
+                    Credits
+                  </button>
+                </div>
+              </div>
+
+              <p id="menu-progress-summary" class="progress-summary" aria-live="polite">
+                0 of 8 Chambers Completed
+              </p>
+            </div>
+          </section>
+
+          <!-- Screen 2: Level Selection (8 Slots) -->
+          <section id="screen-level-select" class="menu-screen" aria-labelledby="level-select-title" hidden>
+            <div class="menu-card panel-wide">
+              <header class="panel-header">
+                <div>
+                  <span class="panel-kicker">Volcanic Descent</span>
+                  <h2 id="level-select-title">Level Selection</h2>
+                </div>
+                <button type="button" class="btn btn-secondary btn-back" data-nav-target="main-menu">
+                  &larr; Back
+                </button>
+              </header>
+
+              <div class="level-legend" aria-label="Level Status Legend">
+                <span class="legend-item"><span class="legend-dot dot-unlocked"></span>Unlocked</span>
+                <span class="legend-item"><span class="legend-dot dot-completed"></span>Completed</span>
+                <span class="legend-item"><span class="legend-dot dot-locked"></span>Locked</span>
+              </div>
+
+              <div id="level-grid" class="level-grid" role="list"></div>
+            </div>
+          </section>
+
+          <!-- Screen 3: How to Play -->
+          <section id="screen-how-to-play" class="menu-screen" aria-labelledby="how-to-play-title" hidden>
+            <div class="menu-card panel-medium">
+              <header class="panel-header">
+                <div>
+                  <span class="panel-kicker">Field Manual</span>
+                  <h2 id="how-to-play-title">How to Play</h2>
+                </div>
+                <button type="button" class="btn btn-secondary btn-back" data-nav-target="main-menu">
+                  &larr; Back
+                </button>
+              </header>
+
+              <div class="guide-grid">
+                <article class="guide-step">
+                  <span class="step-num">01</span>
+                  <div>
+                    <h3>Move, Climb &amp; Quick-Select Pumps</h3>
+                    <p>Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to run, jump, climb iron ladders, and drop through catwalks. Press <strong>1–4</strong> or <strong>Tab</strong> (or click HUD pump pills) to switch pump telemetry.</p>
+                  </div>
+                </article>
+                <article class="guide-step">
+                  <span class="step-num">02</span>
+                  <div>
+                    <h3>Align &amp; Rotate Archimedes Pumps</h3>
+                    <p>Press <strong>E</strong> near a pump (or click it) to grip it. Use <strong>W/S</strong> (&uarr;/&darr;) or drag the spout to align it with the green target point, then hold <strong>A/D</strong> (&larr;/&rarr;) or <strong>&#8634; / &#8635;</strong> to spin and lift water.</p>
+                  </div>
+                </article>
+                <article class="guide-step">
+                  <span class="step-num">03</span>
+                  <div>
+                    <h3>Vents, Drifting Fog &amp; Stage Sequences</h3>
+                    <p>Active <strong>Basalt Vents</strong> interrupt pumps and knock you back. Periodic <strong>Volcanic Fog</strong> dims targets (follow directional hints while waiting for clear air). In multi-stage chambers, fill upstream cisterns in order before routing downstream.</p>
+                  </div>
+                </article>
+                <article class="guide-step">
+                  <span class="step-num">04</span>
+                  <div>
+                    <h3>Pressure Balance &amp; Safe Charge Pads</h3>
+                    <p>Keep chamber thermal pressure inside the safe equilibrium band—avoid over-revving pumps into critical overpressure. Stand on glowing cyan <strong>Safe Charge Pads</strong> to recharge capped energy and vent excess pressure.</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- Screen 4: Settings -->
+          <section id="screen-settings" class="menu-screen" aria-labelledby="settings-title" hidden>
+            <div class="menu-card panel-medium">
+              <header class="panel-header">
+                <div>
+                  <span class="panel-kicker">Engine Preferences</span>
+                  <h2 id="settings-title">Settings</h2>
+                </div>
+                <button type="button" class="btn btn-secondary btn-back" data-nav-target="main-menu">
+                  &larr; Back
+                </button>
+              </header>
+
+              <div class="settings-list">
+                <label class="setting-row" for="setting-particles">
+                  <span class="setting-info">
+                    <strong>Atmospheric Embers</strong>
+                    <small>Render rising volcanic sparks and ash particles</small>
+                  </span>
+                  <input id="setting-particles" type="checkbox" class="toggle-input" checked />
+                </label>
+
+                <label class="setting-row" for="setting-sound">
+                  <span class="setting-info">
+                    <strong>Volcanic Audio &amp; SFX</strong>
+                    <small>Underground ambience, pump gear ratchets, water splashes &amp; chimes</small>
+                  </span>
+                  <input id="setting-sound" type="checkbox" class="toggle-input" checked />
+                </label>
+
+                <label class="setting-row" for="setting-fps">
+                  <span class="setting-info">
+                    <strong>Show FPS Counter</strong>
+                    <small>Display live frame rate telemetry in the chamber HUD</small>
+                  </span>
+                  <input id="setting-fps" type="checkbox" class="toggle-input" checked />
+                </label>
+
+                <label class="setting-row" for="setting-reduced-motion">
+                  <span class="setting-info">
+                    <strong>Reduced Motion</strong>
+                    <small>Soften menu transitions and slow lava wave oscillation</small>
+                  </span>
+                  <input id="setting-reduced-motion" type="checkbox" class="toggle-input" />
+                </label>
+              </div>
+
+              <div class="settings-footer">
+                <button id="btn-reset-progress" type="button" class="btn btn-danger">
+                  Reset Progress
+                </button>
+                <span id="settings-feedback" class="settings-feedback" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Screen 5: Credits -->
+          <section id="screen-credits" class="menu-screen" aria-labelledby="credits-title" hidden>
+            <div class="menu-card panel-medium">
+              <header class="panel-header">
+                <div>
+                  <span class="panel-kicker">Project Forging</span>
+                  <h2 id="credits-title">Credits</h2>
+                </div>
+                <button type="button" class="btn btn-secondary btn-back" data-nav-target="main-menu">
+                  &larr; Back
+                </button>
+              </header>
+
+              <div class="credits-body">
+                <div class="credit-block">
+                  <h3>Magma Archimedes • v1.0 Release</h3>
+                  <p>Eight-Chamber 2D HTML5 Canvas Volcanic Hydro-Engineering &amp; Fluid Simulation</p>
+                </div>
+                <div class="credit-grid">
+                  <div class="credit-item">
+                    <span class="credit-role">Engine &amp; Physics Architecture</span>
+                    <strong>Vanilla JavaScript &amp; Canvas 2D</strong>
+                  </div>
+                  <div class="credit-item">
+                    <span class="credit-role">Visual Direction</span>
+                    <strong>Obsidian Glass &amp; Molten Ember UI</strong>
+                  </div>
+                  <div class="credit-item">
+                    <span class="credit-role">Audio Feedback</span>
+                    <strong>Web Audio API Synthesizer</strong>
+                  </div>
+                  <div class="credit-item">
+                    <span class="credit-role">Inspiration</span>
+                    <strong>Archimedes of Syracuse</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tutorial Instruction Banner (non-blocking HUD card for Level 1) -->
+        <aside id="tutorial-banner" class="tutorial-banner hidden" aria-live="polite" aria-label="Level 1 Tutorial Instructions">
+          <div class="tutorial-header">
+            <span id="tutorial-step-badge" class="tutorial-badge">TUTORIAL • STEP 1 / 5</span>
+            <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true"></div>
+          </div>
+          <p id="tutorial-text" class="tutorial-text"></p>
+        </aside>
+
+        <!-- In-Game Pause Overlay -->
+        <div id="pause-overlay" class="viewport-overlay hidden" role="status" aria-live="polite">
+          <div class="overlay-card">
+            <h2>Chamber Paused</h2>
+            <p>Thermal simulation suspended. Resume to continue monitoring the magma chamber.</p>
+            <div class="overlay-actions">
+              <button id="btn-resume" type="button" class="btn btn-primary">Resume Simulation</button>
+              <button id="btn-pause-menu" type="button" class="btn btn-secondary">Main Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Completion Screen -->
+        <div id="level-complete-overlay" class="viewport-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+          <div class="overlay-card complete-card">
+            <span class="complete-kicker">Chamber Equilibrium Achieved</span>
+            <h2 id="complete-title">The First Rotation Complete!</h2>
+            <p id="complete-subtitle" class="complete-subtitle">All target cisterns filled. Deeper chambers are now unsealed.</p>
+
+            <div class="complete-stats">
+              <div class="complete-stat">
+                <span class="stat-label">Water Delivered</span>
+                <strong id="complete-water" class="stat-value">60 / 60 L</strong>
+              </div>
+              <div class="complete-stat">
+                <span class="stat-label">Time</span>
+                <strong id="complete-time" class="stat-value">00:00</strong>
+              </div>
+            </div>
+
+            <div id="complete-finale-stats" class="complete-stats complete-finale hidden">
+              <div class="complete-stat complete-stat-gold">
+                <span class="stat-label">Total Score</span>
+                <strong id="complete-score" class="stat-value">0 PTS</strong>
+              </div>
+              <div class="complete-stat complete-stat-gold">
+                <span class="stat-label">Performance Rating</span>
+                <strong id="complete-rating" class="stat-value">S • ARCHIMEDES</strong>
+              </div>
+            </div>
+
+            <div class="overlay-actions complete-actions">
+              <button id="btn-next-level" type="button" class="btn btn-primary">
+                Continue to Level 2 &rarr;
+              </button>
+              <button id="btn-complete-replay-all" type="button" class="btn btn-primary hidden">
+                Replay Full Campaign (Level 1)
+              </button>
+              <button id="btn-complete-restart" type="button" class="btn btn-secondary">
+                Restart Level
+              </button>
+              <button id="btn-complete-menu" type="button" class="btn btn-secondary">
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Failed / Timeout Overlay -->
+        <div id="level-failed-overlay" class="viewport-overlay error-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="failed-title">
+          <div class="overlay-card error-card">
+            <span class="failed-kicker">Time Limit Reached</span>
+            <h2 id="failed-title">Chamber Overheated!</h2>
+            <p id="failed-subtitle">You ran out of time before filling all target cisterns. Reset and try again!</p>
+            <div class="overlay-actions complete-actions">
+              <button id="btn-failed-restart" type="button" class="btn btn-primary">
+                Restart Level
+              </button>
+              <button id="btn-failed-menu" type="button" class="btn btn-secondary">
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fatal Error Overlay -->
+        <div id="error-banner" class="viewport-overlay error-overlay hidden" role="alert">
+          <div class="overlay-card error-card">
+            <h2>Engine Error</h2>
+            <p id="error-message">An unexpected error occurred while running Magma Archimedes.</p>
+            <button id="btn-reload" type="button" class="btn btn-secondary">Reload Page</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="level-strip" aria-label="Eight Chamber Progression">
+        <div class="strip-left">
+          <span class="strip-label">Chambers</span>
+          <div id="level-selector" class="level-buttons"></div>
+        </div>
+        <button id="btn-complete-level" type="button" class="btn btn-complete">
+          Complete Chamber
+        </button>
+      </nav>
+    </main>
+
+    <noscript>
+      <div class="noscript-banner">
+        JavaScript is required to run Magma Archimedes. Please enable JavaScript in your browser.
+      </div>
+    </noscript>
+  </div>
+</body>
+</html>
